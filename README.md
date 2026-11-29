@@ -79,6 +79,8 @@ python -m scripts.check_school_flag --angle 180
 
 The servo stays open until Enter is pressed. The race runner keeps it open across updates and requests the raise once when two laps have been completed. The original `from flag_raising import flag_raising` example is supported. No physical servo or camera has been validated by the local simulation.
 
+For an unloaded bench servo, `--interactive --release-after 1` removes PWM one second after each entered target. This can reduce holding jitter but also releases holding torque. For ROS, set `flag_release_after:=1.0` only after verifying that the flag mechanism stays raised without active servo torque. The default 0.0 keeps the holding signal enabled. Pulse timing and power quality still require hardware validation.
+
 When the team implements its adapter factory, launch it with the following form. `team_integration` is an example module name that still needs to be created.
 
 ```bash

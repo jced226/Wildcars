@@ -103,6 +103,7 @@ class ActionContractTests(unittest.TestCase):
         modules["wildcars_ros.input_buffer"].InputBuffer = buffer_module.InputBuffer
         with patch.dict(sys.modules, modules):
             module = load_module("contract_race_node", ROS_SOURCE / "race_node.py")
+            self.flag_module = load_module("contract_flag_node", ROS_SOURCE / "flag_node.py")
         self.node_type = module.RaceNode
         self.node = module.RaceNode.__new__(module.RaceNode)
         node = self.node
@@ -127,6 +128,19 @@ class ActionContractTests(unittest.TestCase):
         # The initial update must stay stopped while waiting for safety input.
         node.update()
         self.assertIs(node.handle, node.native_handle)
+
+    def test_flag_release_does_not_reapply_pwm_on_repeated_requests(self):
+        node = self.flag_module.FlagNode()
+        node.release_after = 1.0
+        node.flag = Mock(raise_command_sent=True)
+        with patch.object(self.flag_module.time, 'monotonic', return_value=10.0) as clock:
+            for timestamp in (10.0, 10.5, 11.1, 11.5):
+                clock.return_value = timestamp
+                node.on_request(SimpleNamespace(data=True))
+                node.update()
+        node.flag.raise_flag.assert_called_once()
+        node.flag.stop.assert_called_once()
+        self.assertTrue(node.pwm_released)
 
     def test_late_accepted_goal_is_canceled_after_stop(self):
         node = self.node

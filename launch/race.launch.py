@@ -12,6 +12,7 @@ def generate_launch_description():
         DeclareLaunchArgument("simulate_servo", default_value="true"),
         DeclareLaunchArgument("start_vision", default_value="false"),
         DeclareLaunchArgument("raised_angle", default_value="180.0"),
+        DeclareLaunchArgument("flag_release_after", default_value="0.0"),
         DeclareLaunchArgument("pit_after_lap", default_value="1"),
         DeclareLaunchArgument("start_lidar_bridge", default_value="false"),
         DeclareLaunchArgument("lidar_topic", default_value="/scan"),
@@ -20,6 +21,7 @@ def generate_launch_description():
         Node(package="wildcars_ros", executable="school_flag", output="screen", parameters=[{
             "simulate_servo": ParameterValue(LaunchConfiguration("simulate_servo"), value_type=bool),
             "raised_angle": ParameterValue(LaunchConfiguration("raised_angle"), value_type=float),
+            "release_after": ParameterValue(LaunchConfiguration("flag_release_after"), value_type=float),
         }]),
         Node(package="wildcars_ros", executable="race_controller", output="screen", parameters=[{
             "pit_after_lap": ParameterValue(LaunchConfiguration("pit_after_lap"), value_type=int),
