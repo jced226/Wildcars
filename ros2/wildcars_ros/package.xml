@@ -5,7 +5,6 @@
   <description>ROS 2 Jazzy integration for the Wildcars race controller.</description>
   <maintainer email="wildcars@example.com">Team Wildcars</maintainer>
   <license>TODO</license>
-  <buildtool_depend>ament_python</buildtool_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
