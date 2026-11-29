@@ -1,0 +1,3 @@
+# Install on Pi. Simulation does not require these dependencies.
+-r requirements.txt
+gpiozero==2.0.1

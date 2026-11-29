@@ -1,0 +1,9 @@
+# One goal per maneuver. Navigation runs until canceled by race control.
+string command
+int32 assigned_tag_id
+---
+# Success means the defined sequence finished. Grip sensing is optional.
+bool success
+string message
+---
+string stage

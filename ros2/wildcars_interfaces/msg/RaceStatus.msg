@@ -1,0 +1,7 @@
+string phase
+uint32 completed_laps
+int32 assigned_tag_id
+bool pit_stop_completed
+bool school_flag_requested
+string requested_action
+string fault
