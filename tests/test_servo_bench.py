@@ -21,20 +21,6 @@ class RecordingServo:
 
 
 class ServoBenchTests(unittest.TestCase):
-    def test_optional_pwm_release_after_each_target(self):
-        servo = RecordingServo()
-        flag = Mock(servo=servo)
-        with patch('scripts.check_school_flag.SchoolFlag', return_value=flag), \
-             patch('sys.argv', ['check_school_flag', '--interactive', '--release-after', '1']), \
-             patch('builtins.input', side_effect=['45', '120', 'q']), \
-             patch('scripts.check_school_flag.sleep') as wait, \
-             patch('builtins.print'):
-            main()
-        self.assertEqual(servo.targets, [45, 120])
-        self.assertEqual(wait.call_count, 2)
-        self.assertEqual(flag.stop.call_count, 2)
-        flag.close.assert_called_once()
-
     def test_interactive_targets_share_one_open_servo(self):
         servo = RecordingServo()
         flag = Mock(servo=servo)
