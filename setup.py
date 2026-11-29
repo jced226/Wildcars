@@ -1,19 +1,16 @@
-"""Install ROS wrappers and the existing core from this repository checkout."""
-from pathlib import Path
+"""Standard ament Python package containing the race core and ROS nodes."""
 from setuptools import find_packages, setup
 
-root = Path(__file__).resolve().parents[2]
 packages = find_packages(
-    str(root), include=["config*", "control*", "subsystems*", "wildcars_ros*"],
+    include=["config*", "control*", "subsystems*", "wildcars_ros*"],
 )
 
 setup(
     name="wildcars_ros",
     version="0.1.0",
-    # A single package root also works with colcon's symlink-install path.
-    # Explicit self-mappings such as wildcars_ros -> wildcars_ros are rejected.
+    # All packages are relative to setup.py. This supports both regular
+    # installation and setuptools develop as invoked by --symlink-install.
     packages=packages,
-    package_dir={"": str(root)},
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/wildcars_ros"]),
         ("share/wildcars_ros", ["package.xml"]),

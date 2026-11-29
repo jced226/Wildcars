@@ -2,7 +2,7 @@
 
 ## ROS 2 Jazzy contract
 
-ROS operation uses the packages under ros2/. race_controller subscribes to the following relative topic names. Default names resolve under the root namespace and can be remapped with ROS arguments.
+ROS operation uses the root wildcars_ros package and ros2/wildcars_interfaces. Build with both paths explicitly listed, as shown in README.md. race_controller subscribes to the following relative topic names. Default names resolve under the root namespace and can be remapped with ROS arguments.
 
 | Topic | Type | Publisher responsibility |
 | --- | --- | --- |

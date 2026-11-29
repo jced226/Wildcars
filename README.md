@@ -17,7 +17,9 @@ The simulation uses only the Python standard library. In VS Code, the Wildcars s
 
 ```text
 main.py                  Simulation or team adapter entry point
-ros2/                    Jazzy interface package, Python nodes and launch file
+ros2/                    Jazzy interface definitions package
+setup.py                 Standard Python/ROS package metadata
+launch/                  ROS launch file
 wildcars_ros/             Importable ROS node implementations
 flag_raising.py           School flag target calculation
 config/                  Race, hardware and vision configuration
@@ -93,14 +95,14 @@ python -m unittest discover -v
 
 ## ROS 2 Jazzy on the Raspberry Pi
 
-The ROS source packages are wildcars_interfaces and wildcars_ros under ros2/. The Python package installs the existing core from this checkout, so keep the repository together while building. The Windows .venv is only for local simulation and cannot be copied to the Pi. Use the Pi's ROS-compatible Python environment.
+The wildcars_ros Python package is at the repository root. The wildcars_interfaces package is under ros2/wildcars_interfaces. Pass both paths explicitly to colcon and rosdep because the interface package is nested inside the repository. The Windows .venv is only for local simulation and cannot be copied to the Pi. Use the Pi's ROS-compatible Python environment.
 
 From the repository root on the Pi, with Jazzy and colcon installed, run the following commands.
 
 ```bash
 source /opt/ros/jazzy/setup.bash
-rosdep install --from-paths ros2 --ignore-src -r -y
-colcon build --base-paths ros2 --symlink-install
+rosdep install --from-paths . ros2/wildcars_interfaces --ignore-src --rosdistro jazzy -y
+colcon build --paths . ros2/wildcars_interfaces --symlink-install
 source install/setup.bash
 ros2 launch wildcars_ros race.launch.py
 ```
