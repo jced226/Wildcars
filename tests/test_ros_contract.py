@@ -9,7 +9,7 @@ from unittest.mock import Mock, patch
 
 from control.race_controller import RaceController
 
-ROS_SOURCE = Path(__file__).resolve().parents[1] / "ros2" / "wildcars_ros" / "wildcars_ros"
+ROS_SOURCE = Path(__file__).resolve().parents[1] / "wildcars_ros"
 
 
 def load_module(name, path):

@@ -1,7 +1,7 @@
 """School flag controller using GPIO Zero; keeps the servo open during the race."""
 
 from config import hardware_config as hardware
-from flag_raising import flag_raising
+from subsystems.actuators.flag_raising import flag_raising
 
 
 class SchoolFlag:

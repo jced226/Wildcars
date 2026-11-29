@@ -18,6 +18,7 @@ The simulation uses only the Python standard library. In VS Code, the Wildcars s
 ```text
 main.py                  Simulation or team adapter entry point
 ros2/                    Jazzy interface package, Python nodes and launch file
+wildcars_ros/             Importable ROS node implementations
 flag_raising.py           School flag target calculation
 config/                  Race, hardware and vision configuration
 control/                 Race state machine and pit-stop sequence

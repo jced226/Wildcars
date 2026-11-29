@@ -3,14 +3,17 @@ from pathlib import Path
 from setuptools import find_packages, setup
 
 root = Path(__file__).resolve().parents[2]
-core_packages = find_packages(str(root), include=["config*", "control*", "subsystems*"])
+packages = find_packages(
+    str(root), include=["config*", "control*", "subsystems*", "wildcars_ros*"],
+)
 
 setup(
     name="wildcars_ros",
     version="0.1.0",
-    packages=["wildcars_ros"] + core_packages,
-    package_dir={"": str(root), "wildcars_ros": "wildcars_ros"},
-    py_modules=["flag_raising"],
+    # A single package root also works with colcon's symlink-install path.
+    # Explicit self-mappings such as wildcars_ros -> wildcars_ros are rejected.
+    packages=packages,
+    package_dir={"": str(root)},
     data_files=[
         ("share/ament_index/resource_index/packages", ["resource/wildcars_ros"]),
         ("share/wildcars_ros", ["package.xml"]),
