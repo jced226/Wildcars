@@ -22,6 +22,27 @@ def load_module(name, path):
 buffer_module = load_module("contract_input_buffer", ROS_SOURCE / "input_buffer.py")
 
 
+class NodeStub:
+    """Model Jazzy's reserved handle property while stubbing ROS transport."""
+
+    def __init__(self, name):
+        self.native_handle = object()
+        self.create_publisher = Mock()
+        self.create_subscription = Mock()
+        self.create_timer = Mock()
+
+    @property
+    def handle(self):
+        return self.native_handle
+
+    @handle.setter
+    def handle(self, value):
+        raise AttributeError("handle cannot be modified after node creation")
+
+    def declare_parameter(self, name, default):
+        return SimpleNamespace(value=default)
+
+
 class InputContractTests(unittest.TestCase):
     def test_vision_state_repetition_produces_one_start_event(self):
         buffer = buffer_module.InputBuffer()
@@ -71,7 +92,7 @@ class ActionContractTests(unittest.TestCase):
                      "wildcars_interfaces", "wildcars_interfaces.action",
                      "wildcars_interfaces.msg", "wildcars_ros", "wildcars_ros.input_buffer"):
             modules[name] = ModuleType(name)
-        modules["rclpy.node"].Node = object
+        modules["rclpy.node"].Node = NodeStub
         modules["rclpy.action"].ActionClient = Mock
         modules["action_msgs.msg"].GoalStatus = SimpleNamespace(STATUS_SUCCEEDED=4)
         modules["std_msgs.msg"].Bool = Mock
@@ -82,6 +103,7 @@ class ActionContractTests(unittest.TestCase):
         modules["wildcars_ros.input_buffer"].InputBuffer = buffer_module.InputBuffer
         with patch.dict(sys.modules, modules):
             module = load_module("contract_race_node", ROS_SOURCE / "race_node.py")
+        self.node_type = module.RaceNode
         self.node = module.RaceNode.__new__(module.RaceNode)
         node = self.node
         node.controller = RaceController()
@@ -90,12 +112,21 @@ class ActionContractTests(unittest.TestCase):
         node.get_logger = Mock()
         node.client = Mock()
         node.sending = False
-        node.handle = None
+        node.goal_handle = None
         node.active = None
         node.desired = "find_assigned_pit"
         node.canceling = False
         node.pending_since = None
         node.response_timeout = 3.0
+
+    def test_node_initialization_preserves_ros_native_handle(self):
+        node = self.node_type()
+        self.assertIs(node.handle, node.native_handle)
+        self.assertIsNone(node.goal_handle)
+        node.create_timer.assert_called_once()
+        # The initial update must stay stopped while waiting for safety input.
+        node.update()
+        self.assertIs(node.handle, node.native_handle)
 
     def test_late_accepted_goal_is_canceled_after_stop(self):
         node = self.node
@@ -112,12 +143,12 @@ class ActionContractTests(unittest.TestCase):
 
     def test_replacement_waits_for_canceled_action_result(self):
         node = self.node
-        node.handle = Mock()
-        node.handle.cancel_goal_async.return_value = Future()
+        node.goal_handle = Mock()
+        node.goal_handle.cancel_goal_async.return_value = Future()
         node.active = "navigate_race"
         node.pump_action(0)
         node.client.send_goal_async.assert_not_called()
-        node.handle.cancel_goal_async.assert_called_once()
+        node.goal_handle.cancel_goal_async.assert_called_once()
         result = Future()
         result.set_result(SimpleNamespace(status=5, result=SimpleNamespace(success=False)))
         node.on_result(result)

@@ -29,7 +29,7 @@ class RaceNode(Node):
         self.fault = ""
         self.desired = None
         self.sending = False
-        self.handle = None
+        self.goal_handle = None
         self.active = None
         self.canceling = False
         self.pending_since = None
@@ -80,11 +80,11 @@ class RaceNode(Node):
             self.desired = None
         if self.sending:
             return
-        if self.handle is not None:
+        if self.goal_handle is not None:
             if self.desired != self.active and not self.canceling:
                 self.canceling = True
                 self.pending_since = now
-                handle = self.handle
+                handle = self.goal_handle
                 future = handle.cancel_goal_async()
                 future.add_done_callback(lambda response: self.on_cancel(response, handle))
             return
@@ -102,7 +102,7 @@ class RaceNode(Node):
         self.client.send_goal_async(goal).add_done_callback(self.on_goal)
 
     def on_cancel(self, future, handle):
-        if self.handle is not handle:
+        if self.goal_handle is not handle:
             return  # A late cancellation response belongs to an older goal.
         try:
             if not future.result().goals_canceling:
@@ -119,7 +119,7 @@ class RaceNode(Node):
                 self.active = None
                 self.fail("Maneuver goal was rejected")
                 return
-            self.handle = handle
+            self.goal_handle = handle
             handle.get_result_async().add_done_callback(self.on_result)
             # pump_action cancels it if a stop arrived while acceptance was pending.
         except Exception as error:
@@ -129,7 +129,7 @@ class RaceNode(Node):
     def on_result(self, future):
         command = self.active
         expected = not self.canceling and self.desired == command and not self.fault
-        self.handle = None
+        self.goal_handle = None
         self.active = None
         self.canceling = False
         self.pending_since = None
@@ -192,8 +192,8 @@ class RaceNode(Node):
     def destroy_node(self):
         self.stop_publisher.publish(Bool(data=True))
         self.flag_publisher.publish(Bool(data=False))
-        if self.handle is not None:
-            self.handle.cancel_goal_async()
+        if self.goal_handle is not None:
+            self.goal_handle.cancel_goal_async()
         return super().destroy_node()
 
 
