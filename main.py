@@ -5,12 +5,22 @@ import numpy as np
 import subprocess
 from pathlib import Path
 from pupil_apriltags import Detector
+import RPi.GPIO as GPIO
+import time
 
-# ============================================================
-# CAMERA CONFIGURATION
-# ============================================================
+# BCM GPIO pin numbering
+GPIO.setmode(GPIO.BCM)
 
+# Set each output in
+Greenflag_pin = 23
+Apriltag_pin = 24
+
+GPIO.setup(Greenflag_pin, GPIO.OUT)
+GPIO.setup(Apriltag_pin, GPIO.OUT)
+
+# Configure the Camera
 W, H = 640, 480
+
 
 camera = subprocess.Popen(
     [
@@ -67,11 +77,7 @@ def get_camera_frame():
 
     return frame
 
-
-# ============================================================
-# GREEN FLAG DETECTION CONFIGURATION
-# ============================================================
-
+# Configure for Starting Flag Detection
 lower_green = np.array([35, 52, 72], dtype=np.uint8)
 upper_green = np.array([85, 255, 255], dtype=np.uint8)
 
@@ -82,11 +88,7 @@ minimum_green_area = 100
 
 flag_triggered = False
 
-
-# ============================================================
-# APRILTAG DETECTION CONFIGURATION
-# ============================================================
-
+# Configuration for Apriltags
 TAG_FAMILY = "tagStandard41h12"
 
 tag_detector = Detector(
@@ -110,19 +112,12 @@ match_found = False
 missing_frames = 0
 REQUIRED_MISSING_FRAMES = 5
 
-
-# ============================================================
-# MAIN VISION SYSTEM
-# ============================================================
-
+# Main Vision System Code
 try:
 
     while True:
 
-        # ----------------------------------------------------
-        # GET CAMERA FRAME
-        # ----------------------------------------------------
-
+        # Get the camera frame
         frame = get_camera_frame()
 
         if frame is None:
@@ -130,11 +125,7 @@ try:
             print("Could not read from the Arducam.")
             break
 
-
-        # ====================================================
-        # 1. GREEN FLAG DETECTION
-        # ====================================================
-
+        # Start of Detecting the Start Flag
         flag_status = "Searching for green flag"
 
         if not flag_triggered:
@@ -206,6 +197,11 @@ try:
                 if upward_movement >= movement_threshold:
 
                     flag_triggered = True
+
+                    # Send out Signal that flag was rasied
+                    GPIO.output(Greenflag_pin, GPIO.HIGH)
+                    time.sleep(1)
+                    GPIO.output(Greenflag_pin, GPIO.LOW)
 
                     flag_status = "GREEN FLAG DETECTED!"
 
@@ -397,15 +393,6 @@ try:
             2
         )
 
-        # Press Q to quit.
-        if cv2.waitKey(1) & 0xFF == ord("q"):
-
-            break
-
-
-# ============================================================
-# CLEANUP
-# ============================================================
 
 finally:
 
