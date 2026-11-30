@@ -1,1 +1,12 @@
-venv/ 
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+build/
+install/
+log/
+*.egg-info/
+data/logs/*
+data/references/*
+!data/logs/.gitkeep
+!data/references/.gitkeep
