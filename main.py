@@ -389,7 +389,7 @@ try:
         )
 
         # Display live camera feed
-        cv2.imshow(frame)
+        cv2.imshow("Vision System", frame)
 
 finally:
 
