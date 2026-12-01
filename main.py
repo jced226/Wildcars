@@ -87,7 +87,7 @@ upper_green = np.array([85, 255, 255], dtype=np.uint8)
 
 initial_y = None
 
-movement_threshold = 20
+movement_threshold = 175
 minimum_green_area = 500
 
 flag_triggered = False
@@ -196,7 +196,11 @@ try:
 
                 upward_movement = initial_y - cy
 
-                if upward_movement >= movement_threshold:
+                if (
+                    largest_contour is not None
+                    and largest_area >= minimum_green_area
+                    and upward_movement >= movement_threshold
+                ):
 
                     flag_triggered = True
 
@@ -289,7 +293,7 @@ try:
 
                 match_found = True
 
-                print("\n!!! APRILTAG MATCH FOUND !!!")
+                print("\nAPRILTAG MATCH FOUND")
                 print(f"Matching AprilTag ID: {reference_id}")
 
                 GPIO.output(Apriltag_pin, GPIO.HIGH)
