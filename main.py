@@ -88,7 +88,7 @@ upper_green = np.array([85, 255, 255], dtype=np.uint8)
 initial_y = None
 
 movement_threshold = 20
-minimum_green_area = 100
+minimum_green_area = 500
 
 flag_triggered = False
 
@@ -163,10 +163,8 @@ try:
                 area = cv2.contourArea(contour)
 
                 if area > largest_area and area > minimum_green_area:
-
                     largest_area = area
                     largest_contour = contour
-
 
             if largest_contour is not None:
 
@@ -190,12 +188,12 @@ try:
                     current_position,
                     6,
                     (0, 0, 255),
-                    cv2.FILLED
+                    -1
                 )
 
                 if initial_y is None:
-
                     initial_y = cy
+                    print(f"Initial flag position: {initial_y}")
 
                 upward_movement = initial_y - cy
 
@@ -203,20 +201,16 @@ try:
 
                     flag_triggered = True
 
-                    # Send out Signal that flag was rasied
                     GPIO.output(Greenflag_pin, GPIO.HIGH)
+                    print("GREEN FLAG DETECTED!")
+                    flag_status = "GREEN FLAG DETECTED!"
                     time.sleep(5)
                     GPIO.output(Greenflag_pin, GPIO.LOW)
-
-                    flag_status = "GREEN FLAG DETECTED!"
-
-                    print("GREEN FLAG DETECTED!")
 
                 else:
 
                     flag_status = (
-                        f"Tracking green flag: "
-                        f"{upward_movement} px upward"
+                        f"Tracking flag: {upward_movement} px upward"
                     )
 
                 cv2.putText(
@@ -230,11 +224,8 @@ try:
                 )
 
             else:
-
-                initial_y = None
-
+                flag_status = "No green flag detected"
         else:
-
             flag_status = "GREEN FLAG DETECTED!"
 
 
