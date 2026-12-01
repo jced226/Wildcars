@@ -193,7 +193,6 @@ try:
 
                 if initial_y is None:
                     initial_y = cy
-                    print(f"Initial flag position: {initial_y}")
 
                 upward_movement = initial_y - cy
 
