@@ -1,4 +1,8 @@
 
+import os
+os.environ.pop("QT_QPA_PLATFORM_PLUGIN_PATH", None)
+os.environ.pop("QT_QPA_FONTDIR", None)
+
 import cv2
 import json
 import numpy as np
@@ -15,8 +19,8 @@ GPIO.setmode(GPIO.BCM)
 Greenflag_pin = 23
 Apriltag_pin = 24
 
-GPIO.setup(Greenflag_pin, GPIO.OUT)
-GPIO.setup(Apriltag_pin, GPIO.OUT)
+GPIO.setup(Greenflag_pin, GPIO.OUT, initial=GPIO.LOW)
+GPIO.setup(Apriltag_pin, GPIO.OUT, initial=GPIO.LOW)
 
 # Configure the Camera
 W, H = 640, 480
@@ -112,7 +116,6 @@ match_found = False
 missing_frames = 0
 REQUIRED_MISSING_FRAMES = 5
 
-# Main Vision System Code
 try:
 
     while True:
@@ -124,6 +127,8 @@ try:
 
             print("Could not read from the Arducam.")
             break
+
+        frame = cv2.rotate(frame, cv2.ROTATE_180)
 
         # Start of Detecting the Start Flag
         flag_status = "Searching for green flag"
@@ -200,7 +205,7 @@ try:
 
                     # Send out Signal that flag was rasied
                     GPIO.output(Greenflag_pin, GPIO.HIGH)
-                    time.sleep(1)
+                    time.sleep(5)
                     GPIO.output(Greenflag_pin, GPIO.LOW)
 
                     flag_status = "GREEN FLAG DETECTED!"
@@ -232,10 +237,6 @@ try:
 
             flag_status = "GREEN FLAG DETECTED!"
 
-
-        # ====================================================
-        # 2. APRILTAG DETECTION
-        # ====================================================
 
         gray = cv2.cvtColor(
             frame,
@@ -288,7 +289,6 @@ try:
 
                 searching_for_match = True
 
-                print("\nReference tag has left the camera.")
                 print("Searching for the reference AprilTag again...")
 
 
@@ -302,13 +302,13 @@ try:
                 print("\n!!! APRILTAG MATCH FOUND !!!")
                 print(f"Matching AprilTag ID: {reference_id}")
 
+                GPIO.output(Apriltag_pin, GPIO.HIGH)
+                time.sleep(5)
+                GPIO.output(Apriltag_pin, GPIO.LOW)
+
                 # Terminal alert on Linux.
                 print("\a", end="", flush=True)
 
-
-        # ----------------------------------------------------
-        # DRAW APRILTAG DETECTIONS
-        # ----------------------------------------------------
 
         for tag in detections:
 
@@ -349,11 +349,6 @@ try:
                 2
             )
 
-
-        # ====================================================
-        # 3. DISPLAY SYSTEM STATUS
-        # ====================================================
-
         if match_found:
 
             tag_status = f"APRILTAG MATCH FOUND: ID {reference_id}"
@@ -393,15 +388,17 @@ try:
             2
         )
 
+        # Display live camera feed
+        cv2.imshow(frame)
 
 finally:
 
     if camera.poll() is None:
-
         camera.terminate()
 
     camera.wait()
-
     cv2.destroyAllWindows()
 
-    print("Vision system stopped.")
+    GPIO.output(Greenflag_pin, GPIO.LOW)
+    GPIO.output(Apriltag_pin, GPIO.LOW)
+    GPIO.cleanup()
