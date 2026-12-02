@@ -87,7 +87,7 @@ upper_green = np.array([85, 255, 255], dtype=np.uint8)
 
 initial_y = None
 
-movement_threshold = 175
+movement_threshold = 125
 minimum_green_area = 500
 
 flag_triggered = False
@@ -209,22 +209,6 @@ try:
                     flag_status = "GREEN FLAG DETECTED!"
                     time.sleep(5)
                     GPIO.output(Greenflag_pin, GPIO.LOW)
-
-                else:
-
-                    flag_status = (
-                        f"Tracking flag: {upward_movement} px upward"
-                    )
-
-                cv2.putText(
-                    frame,
-                    f"Flag Position: ({cx}, {cy})",
-                    (10, 90),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.55,
-                    (0, 255, 0),
-                    2
-                )
 
             else:
                 flag_status = "No green flag detected"
@@ -368,7 +352,7 @@ try:
             cv2.FONT_HERSHEY_SIMPLEX,
             0.6,
             (0, 0, 255) if flag_triggered else (255, 255, 255),
-            2
+            2s
         )
 
         # AprilTag status.
@@ -383,10 +367,10 @@ try:
         )
 
         # Display live camera feed
-        #cv2.imshow("Vision System", frame)
+        cv2.imshow("Vision System", frame)
 
-        #if cv2.waitKey(1) & 0xFF == ord("q"):
-            #break
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
 
 finally:
 
