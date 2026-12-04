@@ -11,6 +11,77 @@ from pathlib import Path
 from pupil_apriltags import Detector
 import RPi.GPIO as GPIO
 import time
+import threading
+from flask import Flask, Response
+
+app = Flask(__name__)
+
+latest_frame = None
+frame_lock = threading.Lock()
+
+
+@app.route("/")
+def index():
+    return """
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Robot Vision System</title>
+    </head>
+    <body style="background-color:#222; color:white; text-align:center;">
+        <h1>Robot Vision System</h1>
+        <img src="/video_feed" style="width:90%; max-width:960px;">
+    </body>
+    </html>
+    """
+
+
+@app.route("/video_feed")
+def video_feed():
+
+    def generate():
+
+        while True:
+
+            with frame_lock:
+                frame = latest_frame.copy() if latest_frame is not None else None
+
+            if frame is None:
+                time.sleep(0.05)
+                continue
+
+            success, buffer = cv2.imencode(
+                ".jpg",
+                frame,
+                [cv2.IMWRITE_JPEG_QUALITY, 80]
+            )
+
+            if not success:
+                continue
+
+            yield (
+                b"--frame\r\n"
+                b"Content-Type: image/jpeg\r\n\r\n" +
+                buffer.tobytes() +
+                b"\r\n"
+            )
+
+    return Response(
+        generate(),
+        mimetype="multipart/x-mixed-replace; boundary=frame"
+    )
+
+
+def start_video_server():
+
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=False,
+        threaded=True,
+        use_reloader=False
+    )
+
 
 # BCM GPIO pin numbering
 GPIO.setmode(GPIO.BCM)
@@ -87,7 +158,7 @@ upper_green = np.array([85, 255, 255], dtype=np.uint8)
 
 initial_y = None
 
-movement_threshold = 125
+movement_threshold = 175
 minimum_green_area = 500
 
 flag_triggered = False
@@ -115,6 +186,14 @@ match_found = False
 
 missing_frames = 0
 REQUIRED_MISSING_FRAMES = 5
+
+# Start Flask streaming server
+stream_thread = threading.Thread(
+    target=start_video_server,
+    daemon=True
+)
+
+stream_thread.start()
 
 try:
 
@@ -209,6 +288,22 @@ try:
                     flag_status = "GREEN FLAG DETECTED!"
                     time.sleep(5)
                     GPIO.output(Greenflag_pin, GPIO.LOW)
+
+                else:
+
+                    flag_status = (
+                        f"Tracking flag: {upward_movement} px upward"
+                    )
+
+                cv2.putText(
+                    frame,
+                    f"Flag Position: ({cx}, {cy})",
+                    (10, 90),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.55,
+                    (0, 255, 0),
+                    2
+                )
 
             else:
                 flag_status = "No green flag detected"
@@ -366,11 +461,24 @@ try:
             2
         )
 
-        # Display live camera feed
-        cv2.imshow("Vision System", frame)
+        cv2.putText(
+            frame,
+            tag_status,
+            (10, 60),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.55,
+            (0, 255, 255),
+            2
+        )
 
-        if cv2.waitKey(1) & 0xFF == ord("q"):
-            break
+        with frame_lock:
+            latest_frame = frame.copy()
+
+        # Display live camera feed
+        #cv2.imshow("Vision System", frame)
+
+        #if cv2.waitKey(1) & 0xFF == ord("q"):
+            #break
 
 finally:
 
@@ -378,7 +486,7 @@ finally:
         camera.terminate()
 
     camera.wait()
-    cv2.destroyAllWindows()
+    #cv2.destroyAllWindows()
 
     GPIO.output(Greenflag_pin, GPIO.LOW)
     GPIO.output(Apriltag_pin, GPIO.LOW)
